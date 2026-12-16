@@ -1,0 +1,597 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>10월 손익계산서 재무 보고서</title>
+    
+    <!-- Pretendard 폰트 -->
+    <link rel="stylesheet" as="style" crossorigin href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css" />
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Chart.js (데이터 시각화) -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Pretendard', '-apple-system', 'BlinkMacSystemFont', 'system-ui', 'Roboto', 'sans-serif'],
+                    },
+                    colors: {
+                        navy: {
+                            800: '#1e293b',
+                            900: '#0f172a',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* 인쇄 시 불필요한 버튼 숨김 처리 */
+        @media print {
+            .no-print { display: none !important; }
+            body { background-color: white !important; }
+            .shadow-sm, .shadow-md { box-shadow: none !important; border: 1px solid #e2e8f0 !important; }
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-900 font-sans antialiased">
+
+    <!-- 상단 헤더 & 컨트롤 바 -->
+    <header class="bg-white border-b border-slate-200 sticky top-0 z-30">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+            <div class="flex items-center gap-3">
+                <div class="w-10 h-10 rounded-xl bg-blue-600 text-white flex items-center justify-center shadow-sm">
+                    <i data-lucide="bar-chart-3" class="w-5 h-5"></i>
+                </div>
+                <div>
+                    <div class="flex items-center gap-2">
+                        <h1 class="text-xl sm:text-2xl font-extrabold text-slate-900 tracking-tight">손익계산서 경영 보고서</h1>
+                        <span class="px-2.5 py-0.5 rounded-full bg-blue-50 text-blue-700 text-xs font-bold border border-blue-200">10월 결산</span>
+                    </div>
+                    <p class="text-xs sm:text-sm text-slate-500">기준 기간: 10월 월간 실적 | 통화: KRW (₩)</p>
+                </div>
+            </div>
+
+            <!-- 인터랙티브 컨트롤 버튼 그룹 -->
+            <div class="flex flex-wrap items-center gap-2.5 no-print">
+                <!-- 금액 단위 선택기 -->
+                <div class="inline-flex rounded-xl bg-slate-100 p-1 border border-slate-200">
+                    <button onclick="setUnit(1, '원')" id="unit-1" class="unit-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-white text-blue-600 shadow-sm transition-all">원</button>
+                    <button onclick="setUnit(1000, '천원')" id="unit-1000" class="unit-btn px-3 py-1.5 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900 transition-all">천원</button>
+                    <button onclick="setUnit(1000000, '백만원')" id="unit-1000000" class="unit-btn px-3 py-1.5 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-900 transition-all">백만원</button>
+                </div>
+
+                <!-- CSV 다운로드 -->
+                <button onclick="exportCSV()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 text-xs font-bold transition-colors">
+                    <i data-lucide="download" class="w-4 h-4 text-slate-500"></i>
+                    <span>CSV 저장</span>
+                </button>
+
+                <!-- 인쇄 버튼 -->
+                <button onclick="window.print()" class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-xs font-bold transition-colors">
+                    <i data-lucide="printer" class="w-4 h-4"></i>
+                    <span>보고서 인쇄</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- 메인 대시보드 컨테이너 -->
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
+
+        <!-- 1. 핵심 경영 지표 (KPI Cards) -->
+        <section class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+            <!-- 매출액 -->
+            <div class="bg-white rounded-2xl p-6 border border-slate-200/80 shadow-sm hover:shadow-md transition-shadow">
+                <div class="flex items-center justify-between mb-3">
+                    <span class="text-sm font-bold text-slate-500">매출액 (총수익)</span>
+                    <div class="w-8 h-8 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center">
+                        <i data-lucide="trending-up" class="w-4 h-4"></i>
+                    </div>
+                </div>
+                <div class="text-2xl sm:text-3xl font-extrabold text-slate-900 mb-2 kpi-value" data-raw="345000000">
+                    345,000,000<span class="text-sm font-semibold text-slate-500 ml-1 unit-label">원</span>
+                </div>
+                <div class="flex items-center gap-2 text-xs">
+                    <span class="px-2 py-0.5 rounded-md bg-blue-50 text-blue-700 font-bold">매출 비중 100.0%</span>
+                    <span class="text-slate-400">제품·서비스 매출 합계</span>
+                </div>
+            </div>
+
+            <!-- 매출총이익 -->
+            <div class="bg-white rounded-2xl p-6 border border-slate-200/80 shadow-sm hover:shadow-md transition-shadow">
+                <div class="flex items-center justify-between mb-3">
+                    <span class="text-sm font-bold text-slate-500">매출총이익</span>
+                    <div class="w-8 h-8 rounded-lg bg-indigo-50 text-indigo-600 flex items-center justify-center">
+                        <i data-lucide="layers" class="w-4 h-4"></i>
+                    </div>
+                </div>
+                <div class="text-2xl sm:text-3xl font-extrabold text-slate-900 mb-2 kpi-value" data-raw="218500000">
+                    218,500,000<span class="text-sm font-semibold text-slate-500 ml-1 unit-label">원</span>
+                </div>
+                <div class="flex items-center gap-2 text-xs">
+                    <span class="px-2 py-0.5 rounded-md bg-indigo-50 text-indigo-700 font-bold">매출총이익률 63.3%</span>
+                    <span class="text-slate-400">원가율 36.7%</span>
+                </div>
+            </div>
+
+            <!-- 영업이익 -->
+            <div class="bg-white rounded-2xl p-6 border border-slate-200/80 shadow-sm hover:shadow-md transition-shadow">
+                <div class="flex items-center justify-between mb-3">
+                    <span class="text-sm font-bold text-slate-500">영업이익</span>
+                    <div class="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center">
+                        <i data-lucide="briefcase" class="w-4 h-4"></i>
+                    </div>
+                </div>
+                <div class="text-2xl sm:text-3xl font-extrabold text-emerald-600 mb-2 kpi-value" data-raw="117500000">
+                    117,500,000<span class="text-sm font-semibold text-slate-500 ml-1 unit-label">원</span>
+                </div>
+                <div class="flex items-center gap-2 text-xs">
+                    <span class="px-2 py-0.5 rounded-md bg-emerald-50 text-emerald-700 font-bold">영업이익률 34.1%</span>
+                    <span class="text-slate-400">판관비 1.01억원 차감</span>
+                </div>
+            </div>
+
+            <!-- 당기순이익 -->
+            <div class="bg-slate-900 text-white rounded-2xl p-6 shadow-md relative overflow-hidden">
+                <div class="absolute -right-6 -bottom-6 w-28 h-28 bg-blue-500/20 rounded-full blur-2xl pointer-events-none"></div>
+                <div class="flex items-center justify-between mb-3 relative z-10">
+                    <span class="text-sm font-bold text-slate-300">당기순이익</span>
+                    <div class="w-8 h-8 rounded-lg bg-white/10 text-amber-400 flex items-center justify-center">
+                        <i data-lucide="award" class="w-4 h-4"></i>
+                    </div>
+                </div>
+                <div class="text-2xl sm:text-3xl font-extrabold text-white mb-2 kpi-value relative z-10" data-raw="91500000">
+                    91,500,000<span class="text-sm font-semibold text-slate-300 ml-1 unit-label">원</span>
+                </div>
+                <div class="flex items-center gap-2 text-xs relative z-10">
+                    <span class="px-2 py-0.5 rounded-md bg-amber-400/20 text-amber-300 font-bold">순이익률 26.5%</span>
+                    <span class="text-slate-400">법인세 2,500만원 반영</span>
+                </div>
+            </div>
+        </section>
+
+        <!-- 2. 차트 분석 영역 (2컬럼 그리드) -->
+        <section class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+            
+            <!-- 좌측: 손익 구조 단계별 흐름 차트 -->
+            <div class="lg:col-span-7 bg-white rounded-2xl p-6 border border-slate-200/80 shadow-sm flex flex-col justify-between">
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-6">
+                    <div>
+                        <h2 class="text-lg font-extrabold text-slate-900">손익 단계별 이익 전환 구조</h2>
+                        <p class="text-xs text-slate-500">매출액에서 주요 비용 차감 후 최종 당기순이익까지의 흐름</p>
+                    </div>
+                    <div class="flex items-center gap-2 text-xs">
+                        <span class="inline-flex items-center gap-1 text-slate-600"><span class="w-2.5 h-2.5 rounded-sm bg-blue-600"></span> 이익/수익</span>
+                        <span class="inline-flex items-center gap-1 text-slate-600"><span class="w-2.5 h-2.5 rounded-sm bg-rose-500"></span> 주요 비용</span>
+                    </div>
+                </div>
+                <div class="relative h-72 w-full">
+                    <canvas id="profitFlowChart"></canvas>
+                </div>
+            </div>
+
+            <!-- 우측: 전체 비용 세부 구성비 차트 -->
+            <div class="lg:col-span-5 bg-white rounded-2xl p-6 border border-slate-200/80 shadow-sm flex flex-col justify-between">
+                <div class="mb-4">
+                    <h2 class="text-lg font-extrabold text-slate-900">세부 비용 구성 비중 (총 2.55억원)</h2>
+                    <p class="text-xs text-slate-500">매출원가, 판관비 세부 항목 및 법인세 비용 분포</p>
+                </div>
+                <div class="relative h-64 w-full flex items-center justify-center">
+                    <canvas id="expensePieChart"></canvas>
+                </div>
+                <div class="mt-4 pt-4 border-t border-slate-100 grid grid-cols-2 gap-2 text-xs">
+                    <div class="flex justify-between p-2 rounded-lg bg-slate-50">
+                        <span class="text-slate-600 font-medium">최대 비용 항목</span>
+                        <span class="font-bold text-slate-900">매출원가 (49.7%)</span>
+                    </div>
+                    <div class="flex justify-between p-2 rounded-lg bg-slate-50">
+                        <span class="text-slate-600 font-medium">판관비 내 1위</span>
+                        <span class="font-bold text-slate-900">급여 (22.8%)</span>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- 3. 핵심 재무 인사이트 요약 배너 -->
+        <section class="bg-blue-50/70 border border-blue-200/80 rounded-2xl p-6">
+            <div class="flex items-start gap-3.5">
+                <div class="w-9 h-9 rounded-xl bg-blue-600 text-white flex items-center justify-center shrink-0 mt-0.5">
+                    <i data-lucide="sparkles" class="w-5 h-5"></i>
+                </div>
+                <div class="space-y-2">
+                    <h3 class="text-base font-extrabold text-slate-900">10월 손익 분석 핵심 브리핑</h3>
+                    <ul class="text-sm text-slate-700 space-y-1.5 list-disc list-inside leading-relaxed">
+                        <li><strong>우수한 매출총이익률(63.3%):</strong> 매출액 3억 4,500만 원 대비 매출원가가 1억 2,650만 원(36.7%)으로 안정적으로 통제되어 높은 매출총이익을 확보했습니다.</li>
+                        <li><strong>건전한 영업이익 구조(34.1%):</strong> 판매비와관리비(1억 100만 원) 중 인건비(급여 5,800만 원)가 절반 이상(57.4%)을 차지하나, 전체 매출 대비 판관비율은 29.3%로 양호합니다.</li>
+                        <li><strong>영업외손익 및 최종 순이익:</strong> 영업외수익(300만 원)과 영업외비용(400만 원)이 거의 상쇄되어 법인세 차감 전 순이익 1억 1,650만 원, 최종 당기순이익 9,150만 원(순이익률 26.5%)을 달성했습니다.</li>
+                    </ul>
+                </div>
+            </div>
+        </section>
+
+        <!-- 4. 상세 손익계산서 테이블 (인터랙티브 필터 & 검색) -->
+        <section class="bg-white rounded-2xl border border-slate-200/80 shadow-sm overflow-hidden">
+            <!-- 테이블 상단 툴바 -->
+            <div class="p-6 border-b border-slate-200 flex flex-col md:flex-row md:items-center justify-between gap-4">
+                <div>
+                    <h2 class="text-lg font-extrabold text-slate-900">상세 손익계산서 명세표</h2>
+                    <p class="text-xs text-slate-500">구분별 필터링 또는 계정과목 검색을 통해 세부 내역을 확인하세요.</p>
+                </div>
+
+                <!-- 필터 버튼 & 검색창 -->
+                <div class="flex flex-wrap items-center gap-2 no-print">
+                    <div class="flex flex-wrap gap-1.5" id="filter-buttons">
+                        <button onclick="filterTable('ALL')" data-filter="ALL" class="filter-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-900 text-white transition-colors">전체</button>
+                        <button onclick="filterTable('수익')" data-filter="수익" class="filter-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-100 text-slate-600 hover:bg-slate-200 transition-colors">수익</button>
+                        <button onclick="filterTable('비용')" data-filter="비용" class="filter-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-100 text-slate-600 hover:bg-slate-200 transition-colors">비용</button>
+                        <button onclick="filterTable('이익')" data-filter="이익" class="filter-btn px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-100 text-slate-600 hover:bg-slate-200 transition-colors">이익 요약</button>
+                    </div>
+
+                    <div class="relative">
+                        <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+                        <input type="text" id="search-input" onkeyup="searchTable()" placeholder="계정과목 검색..." class="pl-9 pr-3 py-1.5 rounded-lg border border-slate-300 text-xs focus:outline-none focus:border-blue-500 w-44">
+                    </div>
+                </div>
+            </div>
+
+            <!-- 테이블 본문 -->
+            <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse">
+                    <thead>
+                        <tr class="bg-slate-50 border-b border-slate-200 text-xs font-bold text-slate-500 uppercase tracking-wider">
+                            <th class="py-3.5 px-6">구분</th>
+                            <th class="py-3.5 px-6">계정과목</th>
+                            <th class="py-3.5 px-6 text-right">10월 금액 (<span class="unit-label">원</span>)</th>
+                            <th class="py-3.5 px-6 text-right">매출 대비 비중</th>
+                            <th class="py-3.5 px-6">비고 / 산출 기준</th>
+                        </tr>
+                    </thead>
+                    <tbody id="statement-tbody" class="divide-y divide-slate-100 text-sm">
+                        <!-- JavaScript로 동적 렌더링 -->
+                    </tbody>
+                </table>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- 푸터 -->
+    <footer class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 text-center text-xs text-slate-400">
+        본 보고서는 업로드된 <code class="text-slate-600 font-semibold">손익계산서.xlsx</code> 데이터를 기반으로 자동 생성되었습니다.
+    </footer>
+
+    <!-- 데이터 및 인터랙션 스크립트 -->
+    <script>
+        // Lucide 아이콘 초기화
+        lucide.createIcons();
+
+        // 원본 손익계산서 데이터 (손익계산서.xlsx 기준)
+        const totalRevenue = 345000000;
+        const incomeStatementData = [
+            { category: '수익', type: '수익', name: '매출액', amount: 345000000, note: '월간 총 매출액', isHighlight: true },
+            { category: '비용', type: '비용', name: '매출원가', amount: 126500000, note: '제품·상품 매입 및 제조원가', isHighlight: false },
+            { category: '이익', type: '이익', name: '매출총이익', amount: 218500000, note: '매출액 - 매출원가', isHighlight: true },
+            { category: '판관비', type: '비용', name: '급여', amount: 58000000, note: '임직원 급여 및 제수당', isHighlight: false },
+            { category: '판관비', type: '비용', name: '임차료', amount: 12000000, note: '사무실 및 사업장 임차료', isHighlight: false },
+            { category: '판관비', type: '비용', name: '광고선전비', amount: 14500000, note: '온·오프라인 마케팅 비용', isHighlight: false },
+            { category: '판관비', type: '비용', name: '감가상각비', amount: 6500000, note: '유·무형자산 월 상각액', isHighlight: false },
+            { category: '판관비', type: '비용', name: '기타판관비', amount: 10000000, note: '복리후생, 소모품, 통신비 등', isHighlight: false },
+            { category: '판관비 소계', type: '비용', name: '판매비와관리비 계', amount: 101000000, note: '판관비 5개 항목 합계', isSubTotal: true },
+            { category: '이익', type: '이익', name: '영업이익', amount: 117500000, note: '매출총이익 - 판매비와관리비', isHighlight: true },
+            { category: '영업외', type: '수익', name: '영업외수익', amount: 3000000, note: '이자수익 및 잡이익', isHighlight: false },
+            { category: '영업외', type: '비용', name: '영업외비용', amount: 4000000, note: '이자비용 및 잡손실', isHighlight: false },
+            { category: '이익', type: '이익', name: '법인세차감전순이익', amount: 116500000, note: '영업이익 + 영업외수익 - 영업외비용', isSubTotal: true },
+            { category: '세금', type: '비용', name: '법인세비용', amount: 25000000, note: '10월 추정 법인세액', isHighlight: false },
+            { category: '최종이익', type: '이익', name: '당기순이익', amount: 91500000, note: '법인세차감전순이익 - 법인세비용', isFinal: true }
+        ];
+
+        let currentUnit = 1;
+        let currentUnitLabel = '원';
+        let currentFilter = 'ALL';
+        let profitFlowChartInstance = null;
+        let expensePieChartInstance = null;
+
+        // 숫자 포맷팅 함수
+        function formatNumber(val, unit = currentUnit) {
+            const converted = val / unit;
+            if (unit === 1) {
+                return Math.round(converted).toLocaleString('ko-KR');
+            } else if (unit === 1000) {
+                return converted.toLocaleString('ko-KR', { maximumFractionDigits: 1 });
+            } else {
+                return converted.toLocaleString('ko-KR', { minimumFractionDigits: 1, maximumFractionDigits: 2 });
+            }
+        }
+
+        // 단위 변경 함수
+        function setUnit(unit, label) {
+            currentUnit = unit;
+            currentUnitLabel = label;
+
+            // 버튼 활성화 스타일 갱신
+            document.querySelectorAll('.unit-btn').forEach(btn => {
+                btn.classList.remove('bg-white', 'text-blue-600', 'shadow-sm');
+                btn.classList.add('text-slate-600');
+            });
+            const activeBtn = document.getElementById(`unit-${unit}`);
+            activeBtn.classList.remove('text-slate-600');
+            activeBtn.classList.add('bg-white', 'text-blue-600', 'shadow-sm');
+
+            // 모든 단위 라벨 업데이트
+            document.querySelectorAll('.unit-label').forEach(el => {
+                el.textContent = label;
+            });
+
+            // KPI 카드 금액 업데이트
+            document.querySelectorAll('.kpi-value').forEach(el => {
+                const raw = Number(el.getAttribute('data-raw'));
+                el.innerHTML = `${formatNumber(raw, unit)}<span class="text-sm font-semibold ${el.classList.contains('text-white') ? 'text-slate-300' : 'text-slate-500'} ml-1 unit-label">${label}</span>`;
+            });
+
+            // 테이블 및 차트 다시 그리기
+            renderTable();
+            updateCharts();
+        }
+
+        // 테이블 렌더링 함수
+        function renderTable() {
+            const tbody = document.getElementById('statement-tbody');
+            const searchQuery = document.getElementById('search-input').value.trim().toLowerCase();
+            tbody.innerHTML = '';
+
+            const filtered = incomeStatementData.filter(item => {
+                const matchesFilter = currentFilter === 'ALL' || item.type === currentFilter;
+                const matchesSearch = item.name.toLowerCase().includes(searchQuery) || item.category.toLowerCase().includes(searchQuery);
+                return matchesFilter && matchesSearch;
+            });
+
+            if (filtered.length === 0) {
+                tbody.innerHTML = `
+                    <tr>
+                        <td colspan="5" class="py-10 text-center text-slate-400 text-sm">
+                            검색 조건에 일치하는 계정과목이 없습니다.
+                        </td>
+                    </tr>
+                `;
+                return;
+            }
+
+            filtered.forEach(item => {
+                const ratio = ((item.amount / totalRevenue) * 100).toFixed(1);
+                
+                // 행 스타일 결정
+                let rowClass = 'hover:bg-slate-50/80 transition-colors';
+                let nameClass = 'font-medium text-slate-800';
+                let amountClass = 'font-semibold text-slate-900';
+                let badgeClass = 'bg-slate-100 text-slate-600';
+
+                if (item.type === '수익') badgeClass = 'bg-blue-50 text-blue-700';
+                if (item.type === '비용') badgeClass = 'bg-rose-50 text-rose-700';
+                if (item.type === '이익') badgeClass = 'bg-emerald-50 text-emerald-700';
+
+                if (item.isSubTotal) {
+                    rowClass = 'bg-slate-50/90 font-bold';
+                    nameClass = 'font-bold text-slate-900';
+                }
+                if (item.isHighlight) {
+                    rowClass = 'bg-blue-50/30 hover:bg-blue-50/60 transition-colors';
+                    nameClass = 'font-extrabold text-slate-900';
+                    amountClass = 'font-extrabold text-blue-700';
+                }
+                if (item.isFinal) {
+                    rowClass = 'bg-slate-900 text-white';
+                    nameClass = 'font-extrabold text-white text-base';
+                    amountClass = 'font-extrabold text-amber-400 text-base';
+                    badgeClass = 'bg-amber-400/20 text-amber-300';
+                }
+
+                const tr = document.createElement('tr');
+                tr.className = rowClass;
+                tr.innerHTML = `
+                    <td class="py-3.5 px-6 whitespace-nowrap">
+                        <span class="px-2.5 py-1 rounded-md text-xs font-bold ${badgeClass}">${item.category}</span>
+                    </td>
+                    <td class="py-3.5 px-6 whitespace-nowrap ${nameClass}">
+                        ${item.name}
+                    </td>
+                    <td class="py-3.5 px-6 whitespace-nowrap text-right font-mono ${amountClass}">
+                        ${formatNumber(item.amount)}
+                    </td>
+                    <td class="py-3.5 px-6 whitespace-nowrap text-right">
+                        <div class="inline-flex items-center justify-end gap-2 w-28">
+                            <div class="w-14 h-1.5 rounded-full ${item.isFinal ? 'bg-slate-700' : 'bg-slate-200'} overflow-hidden">
+                                <div class="h-full rounded-full ${item.isFinal ? 'bg-amber-400' : (item.type === '비용' ? 'bg-rose-400' : 'bg-blue-500')}" style="width: ${Math.min(ratio, 100)}%"></div>
+                            </div>
+                            <span class="text-xs font-semibold ${item.isFinal ? 'text-slate-300' : 'text-slate-600'} w-11">${ratio}%</span>
+                        </div>
+                    </td>
+                    <td class="py-3.5 px-6 text-xs ${item.isFinal ? 'text-slate-300' : 'text-slate-500'}">
+                        ${item.note}
+                    </td>
+                `;
+                tbody.appendChild(tr);
+            });
+        }
+
+        // 필터 버튼 동작
+        function filterTable(filterType) {
+            currentFilter = filterType;
+            document.querySelectorAll('.filter-btn').forEach(btn => {
+                if (btn.getAttribute('data-filter') === filterType) {
+                    btn.classList.remove('bg-slate-100', 'text-slate-600');
+                    btn.classList.add('bg-slate-900', 'text-white');
+                } else {
+                    btn.classList.remove('bg-slate-900', 'text-white');
+                    btn.classList.add('bg-slate-100', 'text-slate-600');
+                }
+            });
+            renderTable();
+        }
+
+        // 검색 입력 동작
+        function searchTable() {
+            renderTable();
+        }
+
+        // Chart.js 초기화 및 업데이트
+        function initCharts() {
+            const ctxFlow = document.getElementById('profitFlowChart').getContext('2d');
+            const ctxPie = document.getElementById('expensePieChart').getContext('2d');
+
+            // 1. 손익 단계별 흐름 막대 차트
+            profitFlowChartInstance = new Chart(ctxFlow, {
+                type: 'bar',
+                data: {
+                    labels: ['매출액', '매출원가', '매출총이익', '판관비 계', '영업이익', '법인세', '당기순이익'],
+                    datasets: [{
+                        label: '금액',
+                        data: [345000000, 126500000, 218500000, 101000000, 117500000, 25000000, 91500000],
+                        backgroundColor: [
+                            '#2563eb', // 매출액 (Blue)
+                            '#f43f5e', // 매출원가 (Rose)
+                            '#4f46e5', // 매출총이익 (Indigo)
+                            '#fb7185', // 판관비 (Light Rose)
+                            '#10b981', // 영업이익 (Emerald)
+                            '#fda4af', // 법인세 (Soft Rose)
+                            '#0f172a'  // 당기순이익 (Slate 900)
+                        ],
+                        borderRadius: 8,
+                        barPercentage: 0.55
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { display: false },
+                        tooltip: {
+                            backgroundColor: '#0f172a',
+                            padding: 12,
+                            titleFont: { family: 'Pretendard', size: 13 },
+                            bodyFont: { family: 'Pretendard', size: 13, weight: 'bold' },
+                            callbacks: {
+                                label: function(context) {
+                                    const rawVal = context.raw;
+                                    const pct = ((rawVal / totalRevenue) * 100).toFixed(1);
+                                    return ` ${formatNumber(rawVal)} ${currentUnitLabel} (매출 대비 ${pct}%)`;
+                                }
+                            }
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            grid: { color: '#f1f5f9' },
+                            ticks: {
+                                font: { family: 'Pretendard', size: 11 },
+                                callback: function(value) {
+                                    return formatNumber(value);
+                                }
+                            }
+                        },
+                        x: {
+                            grid: { display: false },
+                            ticks: { font: { family: 'Pretendard', size: 11, weight: '600' } }
+                        }
+                    }
+                }
+            });
+
+            // 2. 세부 비용 구성 도넛 차트
+            expensePieChartInstance = new Chart(ctxPie, {
+                type: 'doughnut',
+                data: {
+                    labels: ['매출원가', '급여', '법인세비용', '광고선전비', '임차료', '기타판관비', '감가상각비', '영업외비용'],
+                    datasets: [{
+                        data: [126500000, 58000000, 25000000, 14500000, 12000000, 10000000, 6500000, 4000000],
+                        backgroundColor: [
+                            '#1e293b',
+                            '#2563eb',
+                            '#f43f5e',
+                            '#3b82f6',
+                            '#6366f1',
+                            '#8b5cf6',
+                            '#94a3b8',
+                            '#cbd5e1'
+                        ],
+                        borderWidth: 2,
+                        borderColor: '#ffffff'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    cutout: '62%',
+                    plugins: {
+                        legend: {
+                            position: 'right',
+                            labels: {
+                                boxWidth: 10,
+                                padding: 12,
+                                font: { family: 'Pretendard', size: 11, weight: '600' }
+                            }
+                        },
+                        tooltip: {
+                            backgroundColor: '#0f172a',
+                            padding: 12,
+                            callbacks: {
+                                label: function(context) {
+                                    const val = context.raw;
+                                    const totalExpense = 256500000;
+                                    const pct = ((val / totalExpense) * 100).toFixed(1);
+                                    return ` ${context.label}: ${formatNumber(val)} ${currentUnitLabel} (${pct}%)`;
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        // 단위 변경 시 차트 데이터 포맷 갱신
+        function updateCharts() {
+            if (profitFlowChartInstance) profitFlowChartInstance.update();
+            if (expensePieChartInstance) expensePieChartInstance.update();
+        }
+
+        // CSV 내보내기 기능
+        function exportCSV() {
+            const headers = ['구분', '계정과목', `10월 금액(${currentUnitLabel})`, '매출대비비중(%)', '비고'];
+            const rows = incomeStatementData.map(item => [
+                item.category,
+                item.name,
+                (item.amount / currentUnit),
+                ((item.amount / totalRevenue) * 100).toFixed(1),
+                item.note
+            ]);
+
+            let csvContent = '\uFEFF' + headers.join(',') + '\n' + rows.map(e => e.join(',')).join('\n');
+            const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.setAttribute('href', url);
+            link.setAttribute('download', `10월_손익계산서_보고서_${currentUnitLabel}.csv`);
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+        }
+
+        // 페이지 로드 시 초기화
+        window.addEventListener('DOMContentLoaded', () => {
+            renderTable();
+            initCharts();
+        });
+    </script>
+</body>
+</html>
